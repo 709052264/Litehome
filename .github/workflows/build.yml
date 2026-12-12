@@ -15,10 +15,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Mod
-        run: |
-          python3 patch_badge_size.py
       
       - name: Compute version starting from 1.01
         id: ver
