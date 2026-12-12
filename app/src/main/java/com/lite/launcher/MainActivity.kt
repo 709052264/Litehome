@@ -497,13 +497,32 @@ class MainActivity : Activity() {
         }
     }
 
+    // ---------- notification counts on the icons ----------
+    private fun badgeOf(pkg: String): Int = if (prefs.getBoolean("badges", true)) MediaListener.counts[pkg] ?: 0 else 0
+
+    /** Pushes the current notification counts into the icons already on screen (home list and drawer). */
+    private fun refreshBadges() {
+        if (!::homeCol.isInitialized || !::drawerCol.isInitialized) return
+        for (i in 0 until homeCol.childCount) {
+            val row = homeCol.getChildAt(i)
+            val p = row.tag as? String ?: continue
+            ((row as? LinearLayout)?.getChildAt(0) as? BadgeIconView)?.count = badgeOf(p)
+        }
+        for (i in 0 until drawerCol.childCount) {
+            val row = drawerCol.getChildAt(i) as? LinearLayout ?: continue
+            val iv = row.getChildAt(0) as? BadgeIconView ?: continue
+            (iv.tag as? String)?.let { iv.count = badgeOf(it) }
+        }
+    }
+
     private fun homeRow(a: A): View {
         val icon = dp(Math.round(24f + prefs.getInt("hlIcon", 47) * 0.3f))
         val gap = dp(Math.round((prefs.getInt("hlGap", 37) - 1) * 0.5f))
         return LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, gap / 2, 0, gap - gap / 2)
-            val iv = ImageView(this@MainActivity)
+            val iv = BadgeIconView(this@MainActivity)
+            iv.count = badgeOf(a.pkg)
             if (PwaShortcuts.isKey(a.pkg)) iv.setImageBitmap(PwaShortcuts.icon(this@MainActivity, a.pkg))
             else iv.setImageBitmap(IconFactory.get(this@MainActivity, a.pkg))
             addView(iv, LinearLayout.LayoutParams(icon, icon))
@@ -743,9 +762,19 @@ class MainActivity : Activity() {
         col.addView(label("Icons"))
         col.addView(chips(listOf("Lite Home", "System", "Follow system"), { prefs.getInt("iconSource", 0) }) { setInt("iconSource", it) { themeChanged() } })
         col.addView(TextView(this).apply { text = "Follow system: system icons in light mode, Lite Home icons in dark mode."; textSize = 12f; setTextColor(Color.argb(150, 255, 255, 255)); setPadding(dp(2), 0, dp(2), dp(6)) })
+        col.addView(label("Notification count"))
+        col.addView(chips(listOf("On", "Off"), { if (prefs.getBoolean("badges", true)) 0 else 1 }) { prefs.edit().putBoolean("badges", it == 0).apply(); refreshBadges() })
+        col.addView(TextView(this).apply {
+            text = if (listenerEnabled()) "A red number at the top right of an app's icon: how many notifications it has showing." else "Needs notification access (the same as the music card). Tap here to allow it."
+            textSize = 12f; setTextColor(Color.argb(150, 255, 255, 255)); setPadding(dp(2), 0, dp(2), dp(6))
+            if (!listenerEnabled()) setOnClickListener {
+                startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                Toast.makeText(this@MainActivity, "If it says the setting is unavailable: Settings > Apps > Lite Home > \u22EE > Allow restricted settings", Toast.LENGTH_LONG).show()
+            }
+        })
         col.addView(label("Shape"))
         col.addView(chips(listOf("Circle", "Squircle", "Rounded"), { prefs.getInt("iconShape", 1) }) { setInt("iconShape", it) { themeChanged() } })
-        showFloat(listOf("Icon style" to col), 340, { fadeViews(panel, strip, clockView, out = true) }, { restoreAll() }, aboveDock = true) // the dock stays visible
+        showFloat(listOf("Icon style" to col), 420, { fadeViews(panel, strip, clockView, out = true) }, { restoreAll() }, aboveDock = true) // the dock stays visible
     }
 
     /** Theme changed: redraw the dock now, rebuild every saved icon in the background. */
@@ -1480,7 +1509,7 @@ class MainActivity : Activity() {
 
     private fun appRow(a: A, async: Boolean): View = LinearLayout(this).apply {
         gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(5), 0, dp(5))
-        val iv = ImageView(this@MainActivity).apply { tag = a.pkg }
+        val iv = BadgeIconView(this@MainActivity).apply { tag = a.pkg; count = badgeOf(a.pkg) }
         if (PwaShortcuts.isKey(a.pkg)) iv.setImageBitmap(PwaShortcuts.icon(this@MainActivity, a.pkg))
         else if (async) IconFactory.load(this@MainActivity, a.pkg) { b -> if (iv.tag == a.pkg) iv.setImageBitmap(b) }
         else iv.setImageBitmap(IconFactory.get(this@MainActivity, a.pkg))
@@ -1534,7 +1563,10 @@ class MainActivity : Activity() {
         shadowed(TextView(this)).apply { text = "Tap to copy"; textSize = 13f; setTextColor(Color.argb(150, 255, 255, 255)) }
     ).apply { setPadding(0, dp(10), 0, dp(14)); setOnClickListener { copyText(res) } }
 
-    private fun topSpacer() = View(this).apply { layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, (resources.displayMetrics.heightPixels * 0.2f).toInt()) }
+    /** The drawer list (and its letter preview block) start this much higher than the old 20% / 30% spots: about two app rows (2 x 56 dp). */
+    private fun drawerLift() = dp(112)
+
+    private fun topSpacer() = View(this).apply { layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, ((resources.displayMetrics.heightPixels * 0.2f).toInt() - drawerLift()).coerceAtLeast(0)) }
 
     private fun showMenu() {
         contentMode = 2; listBuilt = false
@@ -1555,7 +1587,7 @@ class MainActivity : Activity() {
         }
         val h = resources.displayMetrics.heightPixels
         val blockH = dp(44) + rows * dp(56)
-        blockTop = minOf((h * 0.30f).toInt(), h - navB - dp(24) - blockH).coerceAtLeast(topB + dp(16))
+        blockTop = minOf((h * 0.30f).toInt() - drawerLift(), h - navB - dp(24) - blockH).coerceAtLeast(topB + dp(16))
         // the list cannot scroll past its end, so a header near the end ends up lower: the block goes there too
         heads[key]?.let { hd ->
             if (drawerCol.height > 0 && hd.height > 0) {
@@ -1997,7 +2029,7 @@ class MainActivity : Activity() {
         root.addView(scrim, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         root.addView(drawerList, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         root.addView(dragBlock, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.TOP or Gravity.START).apply {
-                topMargin = (resources.displayMetrics.heightPixels * 0.30f).toInt(); marginStart = dp(45); marginEnd = dp(80)
+                topMargin = (resources.displayMetrics.heightPixels * 0.30f).toInt() - drawerLift(); marginStart = dp(45); marginEnd = dp(80)
         })
         root.addView(fab, FrameLayout.LayoutParams(dp(56), dp(56), Gravity.BOTTOM or Gravity.END).apply { marginEnd = dp(40); bottomMargin = dp(36) })
         root.addView(strip, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
@@ -2024,6 +2056,8 @@ class MainActivity : Activity() {
         registerReceiver(tickRx, IntentFilter().apply { addAction(Intent.ACTION_TIME_TICK); addAction(Intent.ACTION_TIMEZONE_CHANGED) })
         clockView.invalidate()
         renderMusic() // last song shows instantly
+        MediaListener.onChange = { runOnUiThread { refreshBadges() } }
+        refreshBadges()
         scheduleScan() // background, and only when the cache is old or an app changed
         refreshShortcuts()
         prepareRipple()
@@ -2243,6 +2277,7 @@ class MainActivity : Activity() {
             for (r in arrayOf(battRx, pkgRx, pwrRx, dndRx)) try { unregisterReceiver(r) } catch (_: Exception) {}
             try { getSystemService(CameraManager::class.java)?.unregisterTorchCallback(torchCb) } catch (_: Exception) {}
         }
+        MediaListener.onChange = null
         ctrl?.unregisterCallback(mediaCb); ctrl = null
         try { getSystemService(MediaSessionManager::class.java).removeOnActiveSessionsChangedListener(sessionsCb) } catch (_: Exception) {}
     }
