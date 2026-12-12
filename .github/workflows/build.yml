@@ -1,0 +1,60 @@
+name: Build APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  # settings.gradle.kts 所在的文件夹：在仓库根目录就写 .，在子文件夹就写 Litehome 或 LiteLauncher
+  PROJECT_DIR: .
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+<<<<<<< HEAD
+      - uses: actions/checkout@v4 
+      
+=======
+      - uses: actions/checkout@v4
+
+>>>>>>> 01cc82f (Fix Animation Delay and Bugs)
+      - name: Compute version starting from 1.01
+        id: ver
+        run: |
+          # 从 1.01 开始按 0.01 递增（第 1 次运行为 1.01，第 2 次为 1.02，以此类推）
+          VERSION=$(awk -v n="${{ github.run_number }}" 'BEGIN { printf "%.2f", 1.00 + n * 0.01 }')
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+
+      - name: Build
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: gradle assembleRelease --no-daemon
+
+      - name: Rename APK with version
+        run: |
+          cp "$PROJECT_DIR/app/build/outputs/apk/release/app-release.apk" "LiteHome-${{ steps.ver.outputs.version }}.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lite-home-apk
+          path: LiteHome-${{ steps.ver.outputs.version }}.apk
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: Lite Home v${{ steps.ver.outputs.version }}
+          files: LiteHome-${{ steps.ver.outputs.version }}.apk
+          generate_release_notes: true
