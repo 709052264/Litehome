@@ -2069,8 +2069,7 @@ class MainActivity : Activity() {
         rootFl.addView(g, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         ghost = g; ghostPkg = pkg
         homeIconOf(pkg)?.alpha = 0f
-        ghostPending = true
-        window.decorView.postDelayed(ghostFallback, 700) // in case window focus never reports
+        runGhost() // start at once: waiting for the window focus made it begin only after the desktop was already showing
     }
 
     /** The window really shows (or the fallback fired): the shrink starts after the same short pause as the fade. */
