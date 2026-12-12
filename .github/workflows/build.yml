@@ -14,13 +14,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-<<<<<<< HEAD
-      - uses: actions/checkout@v4 
-      
-=======
       - uses: actions/checkout@v4
-
->>>>>>> 01cc82f (Fix Animation Delay and Bugs)
+      
       - name: Compute version starting from 1.01
         id: ver
         run: |
