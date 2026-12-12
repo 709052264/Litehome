@@ -600,6 +600,7 @@ class MainActivity : Activity() {
     private fun homeLayoutWindow() {
         fun ruler(title: String, key: String, def: Int) = RulerView(this).apply {
             this.title = title; value = prefs.getInt(key, def)
+            compact = true // closer together, so more of them fit
             onChange = { v -> prefs.edit().putInt(key, v).apply(); renderHomeList() }
         }
         fun note(t: String) = TextView(this).apply { text = t; textSize = 12f; setTextColor(Color.argb(150, 255, 255, 255)); setPadding(dp(2), 0, dp(2), dp(6)) }
