@@ -38,10 +38,11 @@ class ReturnGhost(ctx: Context) : View(ctx) {
         box.set(lerp(fromRect.left, toRect.left, t), lerp(fromRect.top, toRect.top, t), lerp(fromRect.right, toRect.right, t), lerp(fromRect.bottom, toRect.bottom, t))
         val r = lerp(fromRadius, toRadius, t)
         val appear = (t / 0.15f).coerceIn(0f, 1f) // fades in over the first moment, so nothing pops onto the screen
-        val tail = if (vanish) 1f - ((t - 0.65f) / 0.35f).coerceIn(0f, 1f) else 1f // a vanishing window fades away at the end
-        body.color = Color.argb((255 * 0.6f * (1f - t) * appear * tail).toInt(), 12, 12, 14)
+        val tail = if (vanish) 1f - ((t - 0.85f) / 0.15f).coerceIn(0f, 1f) else 1f // a vanishing window stays in view until the very end, then fades
+        val keep = if (vanish) 1f - 0.55f * t else 1f - t // how much of the dark window is left: one heading for the home bar stays visible on the way
+        body.color = Color.argb((255 * 0.6f * keep * appear * tail).toInt(), 12, 12, 14)
         c.drawRoundRect(box, r, r, body)
-        rim.color = Color.argb((255 * 0.22f * (1f - t) * appear * tail).toInt(), 255, 255, 255)
+        rim.color = Color.argb((255 * 0.22f * keep * appear * tail).toInt(), 255, 255, 255)
         c.drawRoundRect(box, r, r, rim)
         val bmp = icon ?: return
         val s = lerp(72f * d, toRect.width(), t) // the icon grows from a small logo to exactly the icon's size

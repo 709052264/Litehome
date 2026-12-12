@@ -2095,13 +2095,13 @@ class MainActivity : Activity() {
                 g.toRect = android.graphics.RectF(loc[0].toFloat(), loc[1].toFloat(), (loc[0] + iv.width).toFloat(), (loc[1] + iv.height).toFloat())
                 g.vanish = false; g.toRadius = iv.width * 0.3f
             } else { // a drawer app: back to the home bar at the bottom centre
-                val s = dpf(40f); val cx = w / 2f; val cy = h - maxOf(navB / 2f, dpf(10f)) - dpf(6f)
+                val s = dpf(32f); val cx = w / 2f; val cy = h - maxOf(navB / 2f, dpf(10f)) - dpf(6f)
                 g.toRect = android.graphics.RectF(cx - s / 2f, cy - s / 2f, cx + s / 2f, cy + s / 2f)
                 g.vanish = true; g.toRadius = s * 0.3f
             }
             g.progress = 0f; g.visibility = View.VISIBLE
             ghostAnim = ValueAnimator.ofFloat(0f, 1f).apply {
-                duration = 380; interpolator = android.view.animation.PathInterpolator(0.25f, 0f, 0.1f, 1f)
+                duration = if (g.vanish) 480L else 380L; interpolator = android.view.animation.PathInterpolator(0.25f, 0f, 0.1f, 1f)
                 addUpdateListener { g.progress = it.animatedValue as Float }
                 addListener(object : android.animation.AnimatorListenerAdapter() {
                     override fun onAnimationEnd(a: android.animation.Animator) { finishGhost() }
