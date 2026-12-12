@@ -314,7 +314,8 @@ class MainActivity : Activity() {
         val innerW = resources.displayMetrics.widthPixels - dp(28) - dp(36)
         val need = tabs.maxOf { (_, v) -> v.measure(View.MeasureSpec.makeMeasureSpec(innerW, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)); v.measuredHeight }
         val fitH = minOf(dp(contentH), need + dp(6))
-        val heads = tabs.map { (t, _) -> TextView(this).apply { text = t; textSize = 14f; gravity = Gravity.CENTER; setPadding(dp(16), dp(8), dp(16), dp(8)) } }
+        val hp = if (tabs.size > 3) dp(11) else dp(16) // four tabs need a little less room each to fit next to Done
+        val heads = tabs.map { (t, _) -> TextView(this).apply { text = t; textSize = 14f; gravity = Gravity.CENTER; setPadding(hp, dp(8), hp, dp(8)) } }
         fun select(i: Int) {
             heads.forEachIndexed { k, t ->
                 if (tabs.size > 1) {
@@ -617,10 +618,17 @@ class MainActivity : Activity() {
         val keys = listOf("hlLeft" to 33, "hlTop" to 31, "hlClockLeft" to 50, "hlClockTop" to 50, "hlStripY" to 50, "hlGap" to 37, "hlIcon" to 47, "hlText" to 44, "hlClock" to 40)
         val names = listOf("Icons left", "Icons top", "Clock left", "Clock top", "Letters up / down", "Row spacing", "Icon size", "Text size", "Clock size")
         val rulers = HashMap<String, RulerView>()
+        fun rulerFor(k: String): RulerView { val i = keys.indexOfFirst { it.first == k }; val r = ruler(names[i], k, keys[i].second); rulers[k] = r; return r }
+        // the Layout tab holds the icons and the letters, the Clock tab the clock: each fits the window, so nothing has to be scrolled to
+        val clockTab = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            listOf("hlClockLeft", "hlClockTop", "hlClock").forEach { addView(rulerFor(it)) }
+            addView(note("Clock left, Clock top and Clock size place and size the simple clock. The icons and the letter strip do not move with it."))
+        }
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            keys.forEachIndexed { i, (k, d) -> val r = ruler(names[i], k, d); rulers[k] = r; addView(r) }
-            addView(note("Icons left and Icons top move only the app icons. The clock has its own Clock left and Clock top, and the letter strip has its own Letters up / down ruler (the invisible left edge follows it). Apps that do not fit above the bottom of the screen are not shown: make the spacing or icons smaller to fit more."))
+            listOf("hlLeft", "hlTop", "hlIcon", "hlGap", "hlText", "hlStripY").forEach { addView(rulerFor(it)) }
+            addView(note("Icons left and Icons top move only the app icons. The clock has its own tab, and the letter strip has its own Letters up / down ruler (the invisible left edge follows it). Apps that do not fit above the bottom of the screen are not shown: make the spacing or icons smaller to fit more."))
             addView(TextView(this@MainActivity).apply {
                     text = "Reset layout"; textSize = 15f; setTextColor(Color.WHITE); setPadding(dp(2), dp(8), 0, dp(2))
                     setOnClickListener {
@@ -665,9 +673,9 @@ class MainActivity : Activity() {
         }
         fillApps()
 
-        // tall enough (about 60% of the screen) to show five rulers at once, so "Letters up / down" is not hidden below the fold
-        val winH = maxOf(430, (resources.displayMetrics.heightPixels / resources.displayMetrics.density * 0.6f).toInt())
-        showFloat(listOf("Style" to style, "Layout" to layout, "Apps" to appsCol), winH, { fadeViews(strip, out = true) }, { restoreAll() })
+        // tall enough (about 64% of the screen) for the tallest tab, so nothing has to be scrolled to
+        val winH = maxOf(430, (resources.displayMetrics.heightPixels / resources.displayMetrics.density * 0.64f).toInt())
+        showFloat(listOf("Style" to style, "Layout" to layout, "Clock" to clockTab, "Apps" to appsCol), winH, { fadeViews(strip, out = true) }, { restoreAll() })
     }
 
     // ---------- a longer hold opens the settings screens (fewer accidental opens) ----------
