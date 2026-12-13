@@ -103,7 +103,6 @@ class MainActivity : Activity() {
     private val gut = 26 // dp kept free on the right for the app drawer strip (music + Do Not Disturb cards)
     private lateinit var strip: DrawerStrip
     private lateinit var scrim: View
-    private lateinit var frostEdge: FrostEdge
     private lateinit var searchDim: View
     private lateinit var dragBlock: LinearLayout
     private var blockTop = 0
@@ -494,7 +493,6 @@ class MainActivity : Activity() {
                         format12Hour = df; format24Hour = df
                         textSize = sizeSp * 0.34f; includeFontPadding = false; setTextColor(Color.argb(225, 255, 255, 255))
                         setPadding(dp(2), dp(4), 0, 0)
-                        setOnClickListener { if (!floatOpen && !drawerOpen) openCalendarApp() }
             }))
         }
     }
@@ -742,7 +740,7 @@ class MainActivity : Activity() {
         strip.resist = (prefs.getInt("resistP", 5) - 1) / 99f
     }
 
-    /** How blurred, how see-through and how frosted the home screen (and the wallpaper) get behind the open drawer. Shown live while this window is open. */
+    /** How blurred and how see-through the dark layer behind the open drawer is. Shown live while this window is open. */
     private fun drawerBackground() {
         val blurNote = when {
             Build.VERSION.SDK_INT < 31 -> "The wallpaper cannot blur: that needs Android 12 or newer."
@@ -759,16 +757,12 @@ class MainActivity : Activity() {
                 title = "Transparency (%)"; value = prefs.getInt("drTrans", 40); compact = true
                 onChange = { v -> prefs.edit().putInt("drTrans", v).apply(); setHomeFx(curFx) }
             })
-            addView(label("Layer"))
-            addView(chips(listOf("Frost", "Dark"), { if (prefs.getBoolean("drFrost", true)) 0 else 1 }) { prefs.edit().putBoolean("drFrost", it == 0).apply(); setHomeFx(curFx) })
-            addView(label("Highlight edge"))
-            addView(chips(listOf("On", "Off"), { if (prefs.getBoolean("drEdge", true)) 0 else 1 }) { prefs.edit().putBoolean("drEdge", it == 0).apply(); setHomeFx(curFx) })
             addView(TextView(this@MainActivity).apply {
-                text = "Blur 1 = none. Transparency 100 = no layer at all. The home screen behind this window shows the result. $blurNote"
+                text = "Blur 1 = none. Transparency 100 = no dark layer at all. The home screen behind this window shows the result. $blurNote"
                 textSize = 12f; setTextColor(Color.argb(150, 255, 255, 255)); setPadding(dp(2), dp(6), dp(2), dp(6))
             })
         }
-        showFloat(listOf("Drawer background" to col), 430, { animateFx(1f) }, { animateFx(0f) })
+        showFloat(listOf("Drawer background" to col), 300, { animateFx(1f) }, { animateFx(0f) })
     }
 
     private fun drawerFeel() {
@@ -935,7 +929,6 @@ class MainActivity : Activity() {
         newApps = newApps - pkg
     }
     private fun openClockApp() = tryStart(Intent(AlarmClock.ACTION_SHOW_ALARMS))
-    private fun openCalendarApp() = tryStart(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALENDAR))
     private fun icon(pkg: String): Drawable? = try { packageManager.getApplicationIcon(pkg) } catch (_: Exception) { null }
 
     private fun appPicker(title: String, hint: String?, multi: Boolean, chosen: Set<String>, done: (Set<String>) -> Unit) {
@@ -1260,7 +1253,7 @@ class MainActivity : Activity() {
 
         clockView = DepthClockView(this).apply {
             onHold = { onClock -> holdLonger { if (onClock) openClockWindow() else homeMenu() } }
-            onTap = { which -> if (!floatOpen && !drawerOpen) { if (which == 0) openClockApp() else openCalendarApp() } }
+            onTap = { which -> if (!floatOpen && !drawerOpen && which == 0) openClockApp() } // only the time opens an app: the clock
             onAlarm = { h, m -> setAlarm(h, m) }
         }
         battRing = BatteryRing(this).apply { contentDescription = "Battery" }
@@ -1513,15 +1506,10 @@ class MainActivity : Activity() {
     }
 
     private fun setHomeFx(f: Float) {
-        // Home menu > Drawer background: Blur, Transparency, Layer (Frost / Dark), Highlight edge
-        val frost = prefs.getBoolean("drFrost", true)
-        val t = (1f - prefs.getInt("drTrans", 40) / 100f).coerceIn(0f, 0.95f)
-        val dim = if (frost) t * 0.55f else t // a whitish layer is kept thinner: the white letters must stay readable on it
-        scrim.setBackgroundColor(if (frost) 0xFFEAF0FA.toInt() else Color.BLACK)
+        // Home menu > Drawer background: Blur and Transparency of the dark layer behind the open drawer
+        val dim = (1f - prefs.getInt("drTrans", 40) / 100f).coerceIn(0f, 0.95f)
         scrim.alpha = f * dim
         scrim.visibility = if (f > 0.01f && dim > 0.005f) View.VISIBLE else View.GONE
-        frostEdge.alpha = f
-        frostEdge.visibility = if (prefs.getBoolean("drEdge", true) && f > 0.01f) View.VISIBLE else View.GONE
         if (Build.VERSION.SDK_INT >= 31) {
             val b = (prefs.getInt("drBlur", 55) - 1) / 99f * f
             val r = b * 60f
@@ -1983,7 +1971,6 @@ class MainActivity : Activity() {
         rootFl = root
         val th = IconTheme.load(prefs)
         scrim = View(this).apply { setBackgroundColor(Color.BLACK); alpha = 0f; visibility = View.GONE }
-        frostEdge = FrostEdge(this).apply { alpha = 0f; visibility = View.GONE }
         drawerCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         drawerScroll = FadeScrollView(this).apply {
             fadeTop = dpf(40f); fadeBottom = dpf(56f) // rows fade softly at the real edges instead of cutting off
@@ -2079,7 +2066,6 @@ class MainActivity : Activity() {
         strip.shadows = prefs.getBoolean("stripShadow", true)
         applyFeel()
         root.addView(scrim, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        root.addView(frostEdge, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         root.addView(drawerList, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         root.addView(dragBlock, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.TOP or Gravity.START).apply {
                 topMargin = (resources.displayMetrics.heightPixels * 0.30f).toInt() - drawerLift(); marginStart = dp(45); marginEnd = dp(80)
@@ -2135,6 +2121,41 @@ class MainActivity : Activity() {
     private var ghostPending = false
     private val ghostFallback = Runnable { if (ghostPending) runGhost() }
 
+    // ---------- which app you really came from ----------
+    @Suppress("DEPRECATION")
+    private fun usageAllowed(): Boolean = try {
+        val ops = getSystemService(Context.APP_OPS_SERVICE) as android.app.AppOpsManager
+        ops.checkOpNoThrow(android.app.AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), packageName) == android.app.AppOpsManager.MODE_ALLOWED
+    } catch (_: Exception) { false }
+
+    /**
+     * The app you just left, read from the usage log (needs Usage access): the app that came to the front most recently, if that was after
+     * this launcher was last in front. Launchers and system overlays are ignored. null when Usage access is off or nothing fits.
+     */
+    private fun appJustLeft(): String? {
+        if (!usageAllowed()) return null
+        return try {
+            val um = getSystemService(Context.USAGE_STATS_SERVICE) as android.app.usage.UsageStatsManager
+            val now = System.currentTimeMillis()
+            val ev = um.queryEvents(now - 3 * 60 * 60_000L, now + 1000L)
+            val e = android.app.usage.UsageEvents.Event()
+            val skip = hashSetOf("android", "com.android.systemui", "com.android.permissioncontroller", "com.google.android.permissioncontroller", "com.android.intentresolver", "com.android.packageinstaller")
+            for (ri in packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)) skip.add(ri.activityInfo.packageName)
+            var app: String? = null
+            var appAt = 0L
+            var oursAt = 0L
+            while (ev.hasNextEvent()) {
+                ev.getNextEvent(e)
+                if (e.eventType != android.app.usage.UsageEvents.Event.ACTIVITY_RESUMED) continue
+                val p = e.packageName ?: continue
+                if (p == packageName) { oursAt = e.timeStamp; continue }
+                if (p in skip) continue
+                app = p; appAt = e.timeStamp
+            }
+            if (app != null && appAt > oursAt) app else null // that app was in front more recently than this launcher was
+        } catch (_: Exception) { null }
+    }
+
     /** The icon of this app's row on the home list, if it is listed there. */
     private fun homeIconOf(pkg: String): View? {
         if (!::homeCol.isInitialized) return null
@@ -2147,10 +2168,14 @@ class MainActivity : Activity() {
 
     /** onStart: if you came back from an app opened here, build the effect now and hide its home icon, so nothing flashes. */
     private fun prepareGhost() {
-        val pkg = lastLaunchPkg ?: return
+        val launched = lastLaunchPkg
         lastLaunchPkg = null
         if (!prefs.getBoolean("retGhost", true) || rearrange) return
-        if (android.os.SystemClock.elapsedRealtime() - lastLaunchMs > 10 * 60_000L) return // too long ago: it may not be the app you just left
+        // with Usage access: the app you really just left (it may not be the one you opened from here: you may have switched apps);
+        // without it: the last app opened from Lite Home, if that was a short while ago
+        val pkg = if (usageAllowed()) appJustLeft()
+                  else if (launched != null && android.os.SystemClock.elapsedRealtime() - lastLaunchMs <= 10 * 60_000L) launched else null
+        if (pkg == null) return
         val bmp = try { if (PwaShortcuts.isKey(pkg)) PwaShortcuts.icon(this, pkg) else IconFactory.get(this, pkg) } catch (_: Exception) { return }
         val g = ReturnGhost(this).apply { icon = bmp; visibility = View.INVISIBLE }
         rootFl.addView(g, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
@@ -2304,7 +2329,16 @@ class MainActivity : Activity() {
                 text = "Each one works on its own. The shrink goes into the app's icon on the home screen, or down to the home bar for an app that is not listed there."
                 textSize = 12f; setTextColor(Color.argb(150, 255, 255, 255)); setPadding(dp(2), 0, dp(2), dp(6))
         })
-        showFloat(listOf("Return animation" to col), 330, { fadeViews(homeLayer, strip, out = true) }, { restoreAll() })
+        col.addView(TextView(this).apply {
+                text = if (usageAllowed()) "Usage access is on: the shrink goes to the app you really came from, even after you switched apps with the gesture."
+                       else "After you switch apps with the gesture, the shrink would still go to the last app you opened from here. To make it go to the app you really came from, tap here and allow Usage access for Lite Home."
+                textSize = 12f; setTextColor(Color.argb(150, 255, 255, 255)); setPadding(dp(2), 0, dp(2), dp(6))
+                if (!usageAllowed()) setOnClickListener {
+                    try { startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, android.net.Uri.parse("package:$packageName"))) }
+                    catch (_: Exception) { try { startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) } catch (_: Exception) {} }
+                }
+        })
+        showFloat(listOf("Return animation" to col), 420, { fadeViews(homeLayer, strip, out = true) }, { restoreAll() })
     }
 
     private fun registerLate() {
