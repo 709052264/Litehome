@@ -707,6 +707,7 @@ class MainActivity : Activity() {
             Triple(3, "Dock") { dockSettings() },
             Triple(5, if (shadowOn) "Letter shadows: on" else "Letter shadows: off") { prefs.edit().putBoolean("stripShadow", !shadowOn).apply(); strip.shadows = !shadowOn },
             Triple(6, "Drawer feel") { drawerFeel() },
+            Triple(6, "Drawer background") { drawerBackground() },
             Triple(15, "Drawer animation: ${drawerAnimName()}") { drawerAnimWindow() },
             Triple(13, if (prefs.getBoolean("retAnim", true)) "Return animation: on" else "Return animation: off") { returnAnimWindow() },
             Triple(7, "Hidden apps") { hiddenAppsPicker() },
@@ -738,6 +739,26 @@ class MainActivity : Activity() {
     private fun applyFeel() {
         strip.bendGain = 0.4f + prefs.getInt("bendP", 35) * 0.032f
         strip.resist = (prefs.getInt("resistP", 5) - 1) / 99f
+    }
+
+    /** How dark and how blurred the home screen (and the wallpaper) get behind the open drawer. Shown live while this window is open. */
+    private fun drawerBackground() {
+        val col = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(RulerView(this@MainActivity).apply {
+                title = "Blur (%)"; value = prefs.getInt("drBlur", 37); compact = true
+                onChange = { v -> prefs.edit().putInt("drBlur", v).apply(); setHomeFx(curFx) }
+            })
+            addView(RulerView(this@MainActivity).apply {
+                title = "Transparency (%)"; value = prefs.getInt("drTrans", 40); compact = true
+                onChange = { v -> prefs.edit().putInt("drTrans", v).apply(); setHomeFx(curFx) }
+            })
+            addView(TextView(this@MainActivity).apply {
+                text = "Blur 1 = none. Transparency 100 = no dark layer at all, 1 = almost black. The home screen behind this window shows the result. On Android 12 or newer the wallpaper blurs too, when the phone allows window blur."
+                textSize = 12f; setTextColor(Color.argb(150, 255, 255, 255)); setPadding(dp(2), dp(6), dp(2), dp(6))
+            })
+        }
+        showFloat(listOf("Drawer background" to col), 280, { animateFx(1f) }, { animateFx(0f) })
     }
 
     private fun drawerFeel() {
@@ -1481,12 +1502,15 @@ class MainActivity : Activity() {
     }
 
     private fun setHomeFx(f: Float) {
-        scrim.alpha = (f * 0.6f).coerceAtMost(0.9f)
-        scrim.visibility = if (f > 0.01f) View.VISIBLE else View.GONE
+        // Home menu > Drawer background: how dark (Transparency) and how blurred (Blur) the home screen gets behind the open drawer
+        val dim = (1f - prefs.getInt("drTrans", 40) / 100f).coerceIn(0f, 0.95f)
+        scrim.alpha = f * dim
+        scrim.visibility = if (f > 0.01f && dim > 0.005f) View.VISIBLE else View.GONE
         if (Build.VERSION.SDK_INT >= 31) {
-            val r = 22f * f
+            val r = (prefs.getInt("drBlur", 37) - 1) / 99f * 60f * f
             val fx = if (r > 0.5f) RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP) else null
             homeLayer.setRenderEffect(fx) // one container, so there are no inner edges
+            window.setBackgroundBlurRadius(if (r > 0.5f && windowManager.isCrossWindowBlurEnabled) r.toInt() else 0) // the wallpaper behind blurs too
         }
     }
 
