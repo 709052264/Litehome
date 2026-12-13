@@ -103,6 +103,7 @@ class MainActivity : Activity() {
     private val gut = 26 // dp kept free on the right for the app drawer strip (music + Do Not Disturb cards)
     private lateinit var strip: DrawerStrip
     private lateinit var scrim: View
+    private lateinit var frostEdge: FrostEdge
     private lateinit var searchDim: View
     private lateinit var dragBlock: LinearLayout
     private var blockTop = 0
@@ -741,24 +742,33 @@ class MainActivity : Activity() {
         strip.resist = (prefs.getInt("resistP", 5) - 1) / 99f
     }
 
-    /** How dark and how blurred the home screen (and the wallpaper) get behind the open drawer. Shown live while this window is open. */
+    /** How blurred, how see-through and how frosted the home screen (and the wallpaper) get behind the open drawer. Shown live while this window is open. */
     private fun drawerBackground() {
+        val blurNote = when {
+            Build.VERSION.SDK_INT < 31 -> "The wallpaper cannot blur: that needs Android 12 or newer."
+            !windowManager.isCrossWindowBlurEnabled -> "The wallpaper does not blur right now: this phone has window blur switched off (battery saver, or Developer options > Disable window-level blurs) or does not support it."
+            else -> "Window blur is on, so the wallpaper blurs too."
+        }
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(RulerView(this@MainActivity).apply {
-                title = "Blur (%)"; value = prefs.getInt("drBlur", 37); compact = true
+                title = "Blur (%)"; value = prefs.getInt("drBlur", 55); compact = true
                 onChange = { v -> prefs.edit().putInt("drBlur", v).apply(); setHomeFx(curFx) }
             })
             addView(RulerView(this@MainActivity).apply {
                 title = "Transparency (%)"; value = prefs.getInt("drTrans", 40); compact = true
                 onChange = { v -> prefs.edit().putInt("drTrans", v).apply(); setHomeFx(curFx) }
             })
+            addView(label("Layer"))
+            addView(chips(listOf("Frost", "Dark"), { if (prefs.getBoolean("drFrost", true)) 0 else 1 }) { prefs.edit().putBoolean("drFrost", it == 0).apply(); setHomeFx(curFx) })
+            addView(label("Highlight edge"))
+            addView(chips(listOf("On", "Off"), { if (prefs.getBoolean("drEdge", true)) 0 else 1 }) { prefs.edit().putBoolean("drEdge", it == 0).apply(); setHomeFx(curFx) })
             addView(TextView(this@MainActivity).apply {
-                text = "Blur 1 = none. Transparency 100 = no dark layer at all, 1 = almost black. The home screen behind this window shows the result. On Android 12 or newer the wallpaper blurs too, when the phone allows window blur."
+                text = "Blur 1 = none. Transparency 100 = no layer at all. The home screen behind this window shows the result. $blurNote"
                 textSize = 12f; setTextColor(Color.argb(150, 255, 255, 255)); setPadding(dp(2), dp(6), dp(2), dp(6))
             })
         }
-        showFloat(listOf("Drawer background" to col), 280, { animateFx(1f) }, { animateFx(0f) })
+        showFloat(listOf("Drawer background" to col), 430, { animateFx(1f) }, { animateFx(0f) })
     }
 
     private fun drawerFeel() {
@@ -1242,6 +1252,7 @@ class MainActivity : Activity() {
         super.onCreate(b)
         IconTheme.syncNight(resources.configuration) // dark mode decides the icons when the icon style follows the system
         window.statusBarColor = Color.TRANSPARENT
+        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(0x01000000)) // almost invisible, but a real window background: the window blur needs one
         window.navigationBarColor = Color.TRANSPARENT
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         if (Build.VERSION.SDK_INT >= 30) window.setDecorFitsSystemWindows(false)
@@ -1502,15 +1513,22 @@ class MainActivity : Activity() {
     }
 
     private fun setHomeFx(f: Float) {
-        // Home menu > Drawer background: how dark (Transparency) and how blurred (Blur) the home screen gets behind the open drawer
-        val dim = (1f - prefs.getInt("drTrans", 40) / 100f).coerceIn(0f, 0.95f)
+        // Home menu > Drawer background: Blur, Transparency, Layer (Frost / Dark), Highlight edge
+        val frost = prefs.getBoolean("drFrost", true)
+        val t = (1f - prefs.getInt("drTrans", 40) / 100f).coerceIn(0f, 0.95f)
+        val dim = if (frost) t * 0.55f else t // a whitish layer is kept thinner: the white letters must stay readable on it
+        scrim.setBackgroundColor(if (frost) 0xFFEAF0FA.toInt() else Color.BLACK)
         scrim.alpha = f * dim
         scrim.visibility = if (f > 0.01f && dim > 0.005f) View.VISIBLE else View.GONE
+        frostEdge.alpha = f
+        frostEdge.visibility = if (prefs.getBoolean("drEdge", true) && f > 0.01f) View.VISIBLE else View.GONE
         if (Build.VERSION.SDK_INT >= 31) {
-            val r = (prefs.getInt("drBlur", 37) - 1) / 99f * 60f * f
+            val b = (prefs.getInt("drBlur", 55) - 1) / 99f * f
+            val r = b * 60f
             val fx = if (r > 0.5f) RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP) else null
             homeLayer.setRenderEffect(fx) // one container, so there are no inner edges
-            window.setBackgroundBlurRadius(if (r > 0.5f && windowManager.isCrossWindowBlurEnabled) r.toInt() else 0) // the wallpaper behind blurs too
+            // the wallpaper is behind our window: only the system's window blur can blur it (and only if the phone has it switched on)
+            window.setBackgroundBlurRadius(if (b > 0.005f && windowManager.isCrossWindowBlurEnabled) (b * 150f).toInt() else 0)
         }
     }
 
@@ -1965,6 +1983,7 @@ class MainActivity : Activity() {
         rootFl = root
         val th = IconTheme.load(prefs)
         scrim = View(this).apply { setBackgroundColor(Color.BLACK); alpha = 0f; visibility = View.GONE }
+        frostEdge = FrostEdge(this).apply { alpha = 0f; visibility = View.GONE }
         drawerCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         drawerScroll = FadeScrollView(this).apply {
             fadeTop = dpf(40f); fadeBottom = dpf(56f) // rows fade softly at the real edges instead of cutting off
@@ -2060,6 +2079,7 @@ class MainActivity : Activity() {
         strip.shadows = prefs.getBoolean("stripShadow", true)
         applyFeel()
         root.addView(scrim, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        root.addView(frostEdge, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         root.addView(drawerList, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         root.addView(dragBlock, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.TOP or Gravity.START).apply {
                 topMargin = (resources.displayMetrics.heightPixels * 0.30f).toInt() - drawerLift(); marginStart = dp(45); marginEnd = dp(80)
