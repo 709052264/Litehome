@@ -16,7 +16,7 @@ class PinShortcutActivity : Activity() {
             val req = getSystemService(LauncherApps::class.java)?.getPinItemRequest(intent)
             if (req != null && req.isValid && req.requestType == LauncherApps.PinItemRequest.REQUEST_TYPE_SHORTCUT) {
                 val name = req.shortcutInfo?.let { PwaShortcuts.labelOf(it) } ?: ""
-                if (req.accept()) Toast.makeText(this, "Added $name to Lite Home", Toast.LENGTH_SHORT).show()
+                if (req.accept()) Toast.makeText(this, Tr.t("Added $name to Lite Home"), Toast.LENGTH_SHORT).show()
             }
         } catch (_: Exception) {}
         finish()

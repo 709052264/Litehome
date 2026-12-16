@@ -77,7 +77,7 @@ class RulerView(ctx: Context) : View(ctx) {
     override fun onDraw(c: Canvas) {
         val target = if (dragging) 1f else 0f
         lift += (target - lift) * 0.3f
-        c.drawText(title, 2f * d, 16f * d, ttl)
+        c.drawText(Tr.t(title), 2f * d, 16f * d, ttl)
         c.drawText("$value", width - 2f * d, 17f * d, num)
         val baseY = height - (if (compact) 10f else 12f) * d
         for (v in 1..100) {

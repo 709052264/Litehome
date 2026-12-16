@@ -167,11 +167,11 @@ class MainActivity : Activity() {
     private fun h24() = prefs.getBoolean("h24", DateFormat.is24HourFormat(this))
 
     // ---------- view helpers ----------
-    private fun value() = TextView(this).apply {
+    private fun value() = LText(this).apply {
         setTextColor(Color.WHITE); textSize = 20f; typeface = Typeface.DEFAULT_BOLD
         maxLines = 1; ellipsize = TextUtils.TruncateAt.END
     }
-    private fun label(s: String) = TextView(this).apply {
+    private fun label(s: String) = LText(this).apply {
         text = s; textSize = 13f; setTextColor(Color.argb(180, 255, 255, 255)); maxLines = 1; ellipsize = TextUtils.TruncateAt.END
     }
     private fun card(v: LinearLayout) = v.apply {
@@ -232,7 +232,7 @@ class MainActivity : Activity() {
         var d: Dialog? = null
         val col = column()
         labels.forEachIndexed { i, t ->
-            col.addView(TextView(this).apply {
+            col.addView(LText(this).apply {
                     text = t; textSize = 17f; setTextColor(Color.WHITE); setPadding(dp(8), dp(16), dp(8), dp(16))
                     setOnClickListener { d?.dismiss(); onPick(i) }
             })
@@ -249,7 +249,7 @@ class MainActivity : Activity() {
             v.background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(if (on) Color.WHITE else Color.argb(40, 255, 255, 255)) }
         }
         opts.forEachIndexed { i, o ->
-            val v = TextView(this).apply { text = o; textSize = 14f; setPadding(dp(14), dp(8), dp(14), dp(8)); setOnClickListener { onPick(i); paint() } }
+            val v = LText(this).apply { text = o; textSize = 14f; setPadding(dp(14), dp(8), dp(14), dp(8)); setOnClickListener { onPick(i); paint() } }
             views += v
             rowL.addView(v, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(8); topMargin = dp(6); bottomMargin = dp(10) })
         }
@@ -315,7 +315,7 @@ class MainActivity : Activity() {
         val need = tabs.maxOf { (_, v) -> v.measure(View.MeasureSpec.makeMeasureSpec(innerW, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)); v.measuredHeight }
         val fitH = minOf(dp(contentH), need + dp(6))
         val hp = if (tabs.size > 3) dp(11) else dp(16) // four tabs need a little less room each to fit next to Done
-        val heads = tabs.map { (t, _) -> TextView(this).apply { text = t; textSize = 14f; gravity = Gravity.CENTER; setPadding(hp, dp(8), hp, dp(8)) } }
+        val heads = tabs.map { (t, _) -> LText(this).apply { text = t; textSize = 14f; gravity = Gravity.CENTER; setPadding(hp, dp(8), hp, dp(8)) } }
         fun select(i: Int) {
             heads.forEachIndexed { k, t ->
                 if (tabs.size > 1) {
@@ -326,7 +326,7 @@ class MainActivity : Activity() {
             views.forEachIndexed { k, v -> v.visibility = if (k == i) View.VISIBLE else View.GONE }
         }
         heads.forEachIndexed { k, t -> t.setOnClickListener { select(k) } }
-        val done = TextView(this).apply { text = doneLabel; textSize = 14f; setTextColor(Color.WHITE); setPadding(dp(16), dp(8), dp(16), dp(8)); setOnClickListener { onDone?.invoke(); closeFloat() } }
+        val done = LText(this).apply { text = doneLabel; textSize = 14f; setTextColor(Color.WHITE); setPadding(dp(16), dp(8), dp(16), dp(8)); setOnClickListener { onDone?.invoke(); closeFloat() } }
         val bar = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
             heads.forEach { addView(it, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(8) }) }
@@ -371,7 +371,7 @@ class MainActivity : Activity() {
         val posTab = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(ruler("Size", "sizeP", 33)); addView(ruler("Left / right", "pxP", 50)); addView(ruler("Up / down", "pyP", 32))
-            addView(TextView(this@MainActivity).apply {
+            addView(LText(this@MainActivity).apply {
                     text = "Reset size and position"; textSize = 15f; setTextColor(Color.WHITE); setPadding(dp(2), dp(8), 0, dp(2))
                     setOnClickListener {
                         prefs.edit().putInt("sizeP", 33).putInt("pxP", 50).putInt("pyP", 32).apply(); applyClock()
@@ -388,7 +388,7 @@ class MainActivity : Activity() {
         styleCol.addView(chips(dateLabels, { prefs.getInt("date", 0) }) { setInt("date", it) { applyClock() } })
         styleCol.addView(label("Hour format"))
         styleCol.addView(chips(listOf("12 hour", "24 hour"), { if (h24()) 1 else 0 }) { prefs.edit().putBoolean("h24", it == 1).apply(); applyClock() })
-        fun note(t: String) = TextView(this).apply { text = t; textSize = 12f; setTextColor(Color.argb(150, 255, 255, 255)); setPadding(dp(2), 0, dp(2), dp(6)) }
+        fun note(t: String) = LText(this).apply { text = t; textSize = 12f; setTextColor(Color.argb(150, 255, 255, 255)); setPadding(dp(2), 0, dp(2), dp(6)) }
         val touchCol = column()
         touchCol.addView(label("Drag the digits to set an alarm"))
         touchCol.addView(chips(listOf("On", "Off"), { if (prefs.getBoolean("alarmDrag", false)) 0 else 1 }) { prefs.edit().putBoolean("alarmDrag", it == 0).apply(); applyClock() })
@@ -411,8 +411,8 @@ class MainActivity : Activity() {
         val label = if (h24()) String.format(Locale.US, "%02d:%02d", h, m) else String.format(Locale.US, "%d:%02d %s", if (h % 12 == 0) 12 else h % 12, m, if (h < 12) "AM" else "PM")
         val i = Intent(AlarmClock.ACTION_SET_ALARM).putExtra(AlarmClock.EXTRA_HOUR, h).putExtra(AlarmClock.EXTRA_MINUTES, m)
         .putExtra(AlarmClock.EXTRA_MESSAGE, "Lite Home").putExtra(AlarmClock.EXTRA_SKIP_UI, true)
-        try { startActivity(i); Toast.makeText(this, "Alarm set for $label", Toast.LENGTH_SHORT).show() }
-        catch (_: Exception) { Toast.makeText(this, "Couldn't set the alarm", Toast.LENGTH_SHORT).show() }
+        try { startActivity(i); Toast.makeText(this, Tr.t("Alarm set for $label"), Toast.LENGTH_SHORT).show() }
+        catch (_: Exception) { Toast.makeText(this, Tr.t("Couldn't set the alarm"), Toast.LENGTH_SHORT).show() }
     }
 
     // ---------- list home screen: a clock and apps from top to bottom (hold empty space -> Home layout) ----------
@@ -526,7 +526,7 @@ class MainActivity : Activity() {
             if (PwaShortcuts.isKey(a.pkg)) iv.setImageBitmap(PwaShortcuts.icon(this@MainActivity, a.pkg))
             else iv.setImageBitmap(IconFactory.get(this@MainActivity, a.pkg))
             addView(iv, LinearLayout.LayoutParams(icon, icon))
-            addView(shadowed(TextView(this@MainActivity)).apply {
+            addView(shadowed(LText(this@MainActivity)).apply {
                     text = a.label; textSize = 14f + prefs.getInt("hlText", 44) * 0.16f; setTextColor(Color.WHITE)
                     maxLines = 1; ellipsize = TextUtils.TruncateAt.END
                 }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginStart = dp(24) })
@@ -603,7 +603,7 @@ class MainActivity : Activity() {
             compact = true // closer together, so more of them fit
             onChange = { v -> prefs.edit().putInt(key, v).apply(); renderHomeList() }
         }
-        fun note(t: String) = TextView(this).apply { text = t; textSize = 12f; setTextColor(Color.argb(150, 255, 255, 255)); setPadding(dp(2), 0, dp(2), dp(6)) }
+        fun note(t: String) = LText(this).apply { text = t; textSize = 12f; setTextColor(Color.argb(150, 255, 255, 255)); setPadding(dp(2), 0, dp(2), dp(6)) }
 
         val style = column()
         style.addView(label("Clock"))
@@ -628,7 +628,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             listOf("hlLeft", "hlTop", "hlIcon", "hlGap", "hlText", "hlStripY").forEach { addView(rulerFor(it)) }
             addView(note("Icons left and Icons top move only the app icons. The clock has its own tab, and the letter strip has its own Letters up / down ruler (the invisible left edge follows it). Apps that do not fit above the bottom of the screen are not shown: make the spacing or icons smaller to fit more."))
-            addView(TextView(this@MainActivity).apply {
+            addView(LText(this@MainActivity).apply {
                     text = "Reset layout"; textSize = 15f; setTextColor(Color.WHITE); setPadding(dp(2), dp(8), 0, dp(2))
                     setOnClickListener {
                         val e = prefs.edit(); keys.forEach { (k, d) -> e.putInt(k, d) }; e.apply()
@@ -645,8 +645,8 @@ class MainActivity : Activity() {
             ids.forEachIndexed { i, p ->
                 appsCol.addView(LinearLayout(this).apply {
                         gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(2), 0, dp(2))
-                        addView(TextView(this@MainActivity).apply { text = labelOf(p); textSize = 16f; setTextColor(Color.WHITE); maxLines = 1; ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-                        fun btn(t: String, act: () -> Unit) = addView(TextView(this@MainActivity).apply {
+                        addView(LText(this@MainActivity).apply { text = labelOf(p); textSize = 16f; setTextColor(Color.WHITE); maxLines = 1; ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+                        fun btn(t: String, act: () -> Unit) = addView(LText(this@MainActivity).apply {
                                 text = t; textSize = 18f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setPadding(dp(14), dp(8), dp(14), dp(8))
                                 setOnClickListener { act() }
                         })
@@ -656,7 +656,7 @@ class MainActivity : Activity() {
                 })
             }
             if (ids.isEmpty()) appsCol.addView(note("No apps on the home screen yet."))
-            appsCol.addView(TextView(this).apply {
+            appsCol.addView(LText(this).apply {
                     text = "Add apps…"; textSize = 16f; setTextColor(Color.WHITE); setPadding(dp(2), dp(12), 0, dp(4))
                     setOnClickListener {
                         closeFloat()
@@ -697,6 +697,22 @@ class MainActivity : Activity() {
 
     // ---------- hold empty space (plain text) ----------
     @Suppress("DEPRECATION")
+    /** Home menu > Language: Auto follows the phone, or force English or Chinese. */
+    private fun languageWindow() {
+        val col = column()
+        col.addView(label("Language"))
+        col.addView(chips(listOf("Auto", "English", "中文"), { when (prefs.getString("lang", "auto")) { "en" -> 1; "zh" -> 2; else -> 0 } }) {
+            prefs.edit().putString("lang", when (it) { 1 -> "en"; 2 -> "zh"; else -> "auto" }).apply()
+            Tr.init(this, prefs)
+            recreate() // every window is built again, in the new language
+        })
+        col.addView(LText(this).apply {
+            text = "Auto follows the phone's language: Chinese on a Chinese phone, English otherwise."
+            textSize = 12f; setTextColor(Color.argb(150, 255, 255, 255)); setPadding(dp(2), 0, dp(2), dp(6))
+        })
+        showFloat(listOf("Language" to col), 230, { fadeViews(homeLayer, strip, out = true) }, { restoreAll() })
+    }
+
     private fun homeMenu() {
         val shadowOn = prefs.getBoolean("stripShadow", true)
         val items = listOf<Triple<Int, String, () -> Unit>>(
@@ -710,7 +726,8 @@ class MainActivity : Activity() {
             Triple(15, "Drawer animation: ${drawerAnimName()}") { drawerAnimWindow() },
             Triple(13, if (prefs.getBoolean("retAnim", true)) "Return animation: on" else "Return animation: off") { returnAnimWindow() },
             Triple(7, "Hidden apps") { hiddenAppsPicker() },
-            Triple(9, "Backup & restore") { backupMenu() }
+            Triple(9, "Backup & restore") { backupMenu() },
+            Triple(6, "Language") { languageWindow() }
         )
         val tint = IconTheme.load(prefs).tintColor
         val col = column()
@@ -719,12 +736,12 @@ class MainActivity : Activity() {
                     gravity = Gravity.CENTER_VERTICAL
                     setPadding(dp(4), dp(9), dp(4), dp(9))
                     addView(MenuGlyph(this@MainActivity, kind, tint), LinearLayout.LayoutParams(dp(26), dp(26)).apply { marginEnd = dp(16) })
-                    addView(TextView(this@MainActivity).apply { text = t; textSize = 17f; setTextColor(Color.WHITE) })
+                    addView(LText(this@MainActivity).apply { text = t; textSize = 17f; setTextColor(Color.WHITE) })
                     setOnClickListener { closeFloat(); act() }
             })
         }
         val ver = try { packageManager.getPackageInfo(packageName, 0).versionName } catch (_: Exception) { "" }
-        col.addView(TextView(this).apply {
+        col.addView(LText(this).apply {
                 text = "Lite Home $ver"; textSize = 12f; setTextColor(Color.argb(120, 255, 255, 255)); setPadding(dp(4), dp(10), 0, dp(4))
                 setOnLongClickListener { // hold for timings
                     Toast.makeText(this@MainActivity, "Home return: $lastStartMs ms in onStart, $lastFrameMs ms to first draw\nLast app scan: $lastScanMs ms (${allApps.size} apps, in the background)", Toast.LENGTH_LONG).show(); true
@@ -757,8 +774,8 @@ class MainActivity : Activity() {
                 title = "Transparency (%)"; value = prefs.getInt("drTrans", 40); compact = true
                 onChange = { v -> prefs.edit().putInt("drTrans", v).apply(); setHomeFx(curFx) }
             })
-            addView(TextView(this@MainActivity).apply {
-                text = "Blur 1 = none. Transparency 100 = no dark layer at all. The home screen behind this window shows the result. $blurNote"
+            addView(LText(this@MainActivity).apply {
+                text = Tr.t("Blur 1 = none. Transparency 100 = no dark layer at all. The home screen behind this window shows the result.") + " " + Tr.t(blurNote)
                 textSize = 12f; setTextColor(Color.argb(150, 255, 255, 255)); setPadding(dp(2), dp(6), dp(2), dp(6))
             })
         }
@@ -795,15 +812,15 @@ class MainActivity : Activity() {
         val col = column()
         col.addView(label("Icons"))
         col.addView(chips(listOf("Lite Home", "System", "Follow system"), { prefs.getInt("iconSource", 0) }) { setInt("iconSource", it) { themeChanged() } })
-        col.addView(TextView(this).apply { text = "Follow system: system icons in light mode, Lite Home icons in dark mode."; textSize = 12f; setTextColor(Color.argb(150, 255, 255, 255)); setPadding(dp(2), 0, dp(2), dp(6)) })
+        col.addView(LText(this).apply { text = "Follow system: system icons in light mode, Lite Home icons in dark mode."; textSize = 12f; setTextColor(Color.argb(150, 255, 255, 255)); setPadding(dp(2), 0, dp(2), dp(6)) })
         col.addView(label("Notification count"))
         col.addView(chips(listOf("On", "Off"), { if (prefs.getBoolean("badges", true)) 0 else 1 }) { prefs.edit().putBoolean("badges", it == 0).apply(); refreshBadges() })
-        col.addView(TextView(this).apply {
+        col.addView(LText(this).apply {
             text = if (listenerEnabled()) "A red number at the top right of an app's icon: how many notifications it has showing." else "Needs notification access (the same as the music card). Tap here to allow it."
             textSize = 12f; setTextColor(Color.argb(150, 255, 255, 255)); setPadding(dp(2), 0, dp(2), dp(6))
             if (!listenerEnabled()) setOnClickListener {
                 startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-                Toast.makeText(this@MainActivity, "If it says the setting is unavailable: Settings > Apps > Lite Home > \u22EE > Allow restricted settings", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@MainActivity, Tr.t("If it says the setting is unavailable: Settings > Apps > Lite Home > \u22EE > Allow restricted settings"), Toast.LENGTH_LONG).show()
             }
         })
         col.addView(label("Shape"))
@@ -825,11 +842,11 @@ class MainActivity : Activity() {
         })
         col.addView(label("Number of icons"))
         col.addView(chips(listOf("3", "4", "5", "6"), { prefs.getInt("dockN", 4) - 3 }) { setInt("dockN", it + 3) { renderDock() } })
-        col.addView(TextView(this).apply {
+        col.addView(LText(this).apply {
                 text = "Rearrange dock"; textSize = 15f; setTextColor(Color.WHITE); setPadding(0, dp(10), 0, dp(4))
                 setOnClickListener { closeFloat(); startRearrange() }
         })
-        col.addView(TextView(this).apply {
+        col.addView(LText(this).apply {
                 text = "Reset dock"; textSize = 15f; setTextColor(Color.WHITE); setPadding(0, dp(10), 0, dp(4))
                 setOnClickListener { prefs.edit().putInt("dockS", 20).putInt("dockN", 4).apply(); renderDock(); closeFloat() }
         })
@@ -946,7 +963,7 @@ class MainActivity : Activity() {
                         if (a != null) {
                             val ring = FrameLayout(this@MainActivity)
                             ring.addView(ImageView(this@MainActivity).apply { setImageBitmap(IconFactory.get(this@MainActivity, a.pkg)) }, FrameLayout.LayoutParams(dp(54), dp(54), Gravity.CENTER))
-                            val badge = TextView(this@MainActivity).apply {
+                            val badge = LText(this@MainActivity).apply {
                                 text = "\u2713"; textSize = 12f; setTextColor(Color.BLACK); gravity = Gravity.CENTER
                                 background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.WHITE) }
                             }
@@ -958,7 +975,7 @@ class MainActivity : Activity() {
                             }
                             upd()
                             addView(ring, LinearLayout.LayoutParams(dp(64), dp(64)))
-                            addView(TextView(this@MainActivity).apply { text = a.label; textSize = 12f; setTextColor(Color.WHITE); maxLines = 1; ellipsize = TextUtils.TruncateAt.END; gravity = Gravity.CENTER })
+                            addView(LText(this@MainActivity).apply { text = a.label; textSize = 12f; setTextColor(Color.WHITE); maxLines = 1; ellipsize = TextUtils.TruncateAt.END; gravity = Gravity.CENTER })
                             setOnClickListener { if (multi) { if (!sel.add(a.pkg)) sel.remove(a.pkg); upd() } else { closeFloat(); done(setOf(a.pkg)) } }
                         }
                     }
@@ -968,7 +985,7 @@ class MainActivity : Activity() {
             }
         }
         val search = EditText(this).apply {
-            this.hint = "Search apps"; setHintTextColor(Color.argb(140, 255, 255, 255)); setTextColor(Color.WHITE); setSingleLine()
+            this.hint = Tr.t("Search apps"); setHintTextColor(Color.argb(140, 255, 255, 255)); setTextColor(Color.WHITE); setSingleLine()
             background = GradientDrawable().apply { cornerRadius = dp(22).toFloat(); setColor(Color.argb(40, 255, 255, 255)) }
             setPadding(dp(18), dp(12), dp(18), dp(12))
             addTextChangedListener(object : TextWatcher {
@@ -992,13 +1009,13 @@ class MainActivity : Activity() {
     // ---------- hold an app in the drawer ----------
     private fun uninstall(pkg: String) {
         val sys = try { (packageManager.getApplicationInfo(pkg, 0).flags and ApplicationInfo.FLAG_SYSTEM) != 0 } catch (_: Exception) { false }
-        if (sys) { Toast.makeText(this, "System apps can't be uninstalled", Toast.LENGTH_SHORT).show(); return }
+        if (sys) { Toast.makeText(this, Tr.t("System apps can't be uninstalled"), Toast.LENGTH_SHORT).show(); return }
         try { startActivity(Intent(Intent.ACTION_DELETE, Uri.parse("package:$pkg"))) } catch (_: Exception) {}
     }
 
     /** App info, Uninstall and every icon option for one app (used by the drawer and the dock). */
     private fun appOptions(pkg: String): LinearLayout {
-        fun item(text: String, action: () -> Unit) = TextView(this).apply {
+        fun item(text: String, action: () -> Unit) = LText(this).apply {
             this.text = text; textSize = 16f; setTextColor(Color.WHITE); setPadding(0, dp(12), 0, dp(12))
             setOnClickListener { closeFloat(); action() }
         }
@@ -1034,7 +1051,7 @@ class MainActivity : Activity() {
     /** Hold menu of a pinned web app: it can only be removed from Lite Home (the web app itself stays in the browser). */
     private fun shortcutOptions(key: String): LinearLayout {
         val col = column()
-        col.addView(TextView(this).apply {
+        col.addView(LText(this).apply {
                 text = "Remove from Lite Home"; textSize = 16f; setTextColor(Color.WHITE); setPadding(0, dp(12), 0, dp(12))
                 setOnClickListener { closeFloat(); PwaShortcuts.unpin(this@MainActivity, key); refreshShortcuts(true) }
         })
@@ -1065,7 +1082,7 @@ class MainActivity : Activity() {
     /** Hold an icon in the dock: the same window, with the dock still visible. */
     private fun dockAppMenu(slot: Int, pkg: String) {
         val col = appOptions(pkg)
-        col.addView(TextView(this).apply {
+        col.addView(LText(this).apply {
                 text = "Change app"; textSize = 16f; setTextColor(Color.WHITE); setPadding(0, dp(12), 0, dp(12))
                 setOnClickListener { closeFloat(); pickDock(slot) }
             }, 0)
@@ -1077,7 +1094,7 @@ class MainActivity : Activity() {
         val st = HashSet(hiddenSet()); if (hide) st.add(pkg) else st.remove(pkg)
         prefs.edit().putStringSet("hidden", st).apply()
         loadDrawerData()
-        Toast.makeText(this, if (hide) "Hidden. Bring it back from Hidden apps in the home menu" else "Back in the drawer", Toast.LENGTH_LONG).show()
+        Toast.makeText(this, if (hide) Tr.t("Hidden. Bring it back from Hidden apps in the home menu") else Tr.t("Back in the drawer"), Toast.LENGTH_LONG).show()
     }
 
     private fun hiddenAppsPicker() = appPicker("Hidden apps", "Ticked apps stay out of the drawer and search", true, hiddenSet().toSet()) {
@@ -1098,7 +1115,7 @@ class MainActivity : Activity() {
             loadDrawerData()
         }
         val col = column(label("Name shown in the drawer and search"), edit)
-        col.addView(TextView(this).apply {
+        col.addView(LText(this).apply {
                 text = "Reset to the original name"; textSize = 15f; setTextColor(Color.WHITE); setPadding(0, dp(12), 0, dp(4))
                 setOnClickListener { prefs.edit().remove("ren_$pkg").apply(); closeFloat(); loadDrawerData() }
         })
@@ -1128,7 +1145,7 @@ class MainActivity : Activity() {
         rearrange = true
         renderDock()
         hideHome(true)
-        val pill = TextView(this).apply {
+        val pill = LText(this).apply {
             text = "Done"; textSize = 15f; setTextColor(Color.BLACK); typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
             setPadding(dp(28), dp(10), dp(28), dp(10))
             background = GradientDrawable().apply { cornerRadius = dpf(24f); setColor(Color.WHITE) }
@@ -1205,7 +1222,7 @@ class MainActivity : Activity() {
             val ok = pkg != null && icon(pkg) != null
             val slot = FrameLayout(this)
             val v: View = if (ok) ImageView(this).apply { setImageBitmap(IconFactory.get(this@MainActivity, pkg!!)) }
-            else TextView(this).apply {
+            else LText(this).apply {
                 text = "+"; textSize = 26f; gravity = Gravity.CENTER; setTextColor(Color.argb(170, 255, 255, 255))
                 background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.argb(45, 255, 255, 255)) }
             }
@@ -1243,6 +1260,7 @@ class MainActivity : Activity() {
     // ---------- UI ----------
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
+        Tr.init(this, prefs) // Chinese or English
         IconTheme.syncNight(resources.configuration) // dark mode decides the icons when the icon style follows the system
         window.statusBarColor = Color.TRANSPARENT
         window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(0x01000000)) // almost invisible, but a real window background: the window blur needs one
@@ -1540,9 +1558,9 @@ class MainActivity : Activity() {
 
     private fun shadowed(t: TextView) = t.apply { setShadowLayer(dpf(4f), 0f, 0f, 0xB0000000.toInt()) }
 
-    private fun emptyNote(t: String) = TextView(this).apply { text = t; textSize = 16f; setTextColor(Color.argb(150, 255, 255, 255)); setPadding(0, dp(24), 0, 0) }
+    private fun emptyNote(t: String) = LText(this).apply { text = t; textSize = 16f; setTextColor(Color.argb(150, 255, 255, 255)); setPadding(0, dp(24), 0, 0) }
 
-    private fun headerView(s: String) = shadowed(TextView(this)).apply {
+    private fun headerView(s: String) = shadowed(LText(this)).apply {
         text = s; textSize = 20f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.WHITE); setPadding(0, dp(14), 0, dp(4))
     }
 
@@ -1554,7 +1572,7 @@ class MainActivity : Activity() {
         else iv.setImageBitmap(IconFactory.get(this@MainActivity, a.pkg))
         addView(iv, LinearLayout.LayoutParams(dp(46), dp(46)))
         val isNew = a.pkg in newApps
-        addView(shadowed(TextView(this@MainActivity)).apply {
+        addView(shadowed(LText(this@MainActivity)).apply {
                 text = a.label; textSize = 18f; setTextColor(Color.WHITE); maxLines = 1; ellipsize = TextUtils.TruncateAt.END
                 if (isNew) { // small dot after the name until you first open the app
                     compoundDrawablePadding = dp(10)
@@ -1565,7 +1583,7 @@ class MainActivity : Activity() {
         setOnLongClickListener { appMenu(a, this); true }
     }
 
-    private fun menuRow(label: String, action: () -> Unit): View = shadowed(TextView(this)).apply {
+    private fun menuRow(label: String, action: () -> Unit): View = shadowed(LText(this)).apply {
         text = label; textSize = 20f; setTextColor(Color.WHITE); setPadding(0, dp(12), 0, dp(12))
         setOnClickListener { closeDrawer(); action() }
     }
@@ -1594,12 +1612,12 @@ class MainActivity : Activity() {
 
     private fun copyText(t: String) {
         getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("result", t))
-        Toast.makeText(this, "Copied $t", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, Tr.t("Copied $t"), Toast.LENGTH_SHORT).show()
     }
 
     private fun calcRow(res: String): View = column(
-        shadowed(TextView(this)).apply { text = "= $res"; textSize = 30f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.WHITE); maxLines = 1; ellipsize = TextUtils.TruncateAt.END },
-        shadowed(TextView(this)).apply { text = "Tap to copy"; textSize = 13f; setTextColor(Color.argb(150, 255, 255, 255)) }
+        shadowed(LText(this)).apply { text = "= $res"; textSize = 30f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.WHITE); maxLines = 1; ellipsize = TextUtils.TruncateAt.END },
+        shadowed(LText(this)).apply { text = "Tap to copy"; textSize = 13f; setTextColor(Color.argb(150, 255, 255, 255)) }
     ).apply { setPadding(0, dp(10), 0, dp(14)); setOnClickListener { copyText(res) } }
 
     /** The drawer list (and its letter preview block) start this much higher than the old 20% / 30% spots: about two app rows (2 x 56 dp). */
@@ -1877,11 +1895,11 @@ class MainActivity : Activity() {
         col.addView(chips(listOf("Soft", "Normal", "Strong"), { prefs.getInt("drawerAnimStr", 1) }) { prefs.edit().putInt("drawerAnimStr", it).apply() })
         col.addView(label("Speed"))
         col.addView(chips(listOf("Turbo", "Fast", "Normal", "Slow"), { prefs.getInt("drawerAnimSpd2", 2) }) { prefs.edit().putInt("drawerAnimSpd2", it).apply() })
-        col.addView(TextView(this).apply {
+        col.addView(LText(this).apply {
                 text = "Opening plays when you swipe up on the home screen; closing plays however the drawer closes. Strength is how far the list travels and how much it bounces; for Zoom it is how much it scales."
                 textSize = 12f; setTextColor(Color.argb(150, 255, 255, 255)); setPadding(dp(2), 0, dp(2), dp(4))
         })
-        col.addView(TextView(this).apply {
+        col.addView(LText(this).apply {
                 text = "Try it (opens, then closes)"; textSize = 15f; setTextColor(Color.WHITE); setPadding(dp(2), dp(8), 0, dp(4))
                 setOnClickListener {
                     closeFloat()
@@ -2325,11 +2343,11 @@ class MainActivity : Activity() {
         col.addView(chips(listOf("On", "Off"), { if (prefs.getBoolean("retAnim", true)) 0 else 1 }) { prefs.edit().putBoolean("retAnim", it == 0).apply() })
         col.addView(label("Shrink back into the app icon"))
         col.addView(chips(listOf("On", "Off"), { if (prefs.getBoolean("retGhost", true)) 0 else 1 }) { prefs.edit().putBoolean("retGhost", it == 0).apply() })
-        col.addView(TextView(this).apply {
+        col.addView(LText(this).apply {
                 text = "Each one works on its own. The shrink goes into the app's icon on the home screen, or down to the home bar for an app that is not listed there."
                 textSize = 12f; setTextColor(Color.argb(150, 255, 255, 255)); setPadding(dp(2), 0, dp(2), dp(6))
         })
-        col.addView(TextView(this).apply {
+        col.addView(LText(this).apply {
                 text = if (usageAllowed()) "Usage access is on: the shrink goes to the app you really came from, even after you switched apps with the gesture."
                        else "After you switch apps with the gesture, the shrink would still go to the last app you opened from here. To make it go to the app you really came from, tap here and allow Usage access for Lite Home."
                 textSize = 12f; setTextColor(Color.argb(150, 255, 255, 255)); setPadding(dp(2), 0, dp(2), dp(6))
@@ -2407,12 +2425,12 @@ class MainActivity : Activity() {
 
     private fun toggleTorch() {
         val id = torchId
-        if (id == null) { Toast.makeText(this, "No flashlight found", Toast.LENGTH_SHORT).show(); return }
+        if (id == null) { Toast.makeText(this, Tr.t("No flashlight found"), Toast.LENGTH_SHORT).show(); return }
         val want = !torchOn
         try {
             getSystemService(CameraManager::class.java).setTorchMode(id, want)
             torchOn = want; showTorch()
-        } catch (_: Exception) { Toast.makeText(this, "Flashlight is busy (camera in use)", Toast.LENGTH_SHORT).show() }
+        } catch (_: Exception) { Toast.makeText(this, Tr.t("Flashlight is busy (camera in use)"), Toast.LENGTH_SHORT).show() }
     }
 
     // ---------- Do Not Disturb card ----------
@@ -2430,7 +2448,7 @@ class MainActivity : Activity() {
     private fun toggleDnd() {
         val nm = getSystemService(NotificationManager::class.java) ?: return
         if (!nm.isNotificationPolicyAccessGranted) {
-            Toast.makeText(this, "Allow Lite Home under Do Not Disturb access, then tap again", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, Tr.t("Allow Lite Home under Do Not Disturb access, then tap again"), Toast.LENGTH_LONG).show()
             try { startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) } catch (_: Exception) {}
             return
         }
@@ -2446,11 +2464,11 @@ class MainActivity : Activity() {
     private val skipKeys = setOf("lastTitle", "lastArtist", "lastPkg", "seen", "seenInit")
 
     private fun backupMenu() {
-        fun item(t: String, a: () -> Unit) = TextView(this).apply {
+        fun item(t: String, a: () -> Unit) = LText(this).apply {
             text = t; textSize = 17f; setTextColor(Color.WHITE); setPadding(dp(4), dp(12), dp(4), dp(12)); setOnClickListener { closeFloat(); a() }
         }
         val col = column(
-            TextView(this).apply { text = "A backup holds your layout, clock, dock, icon style, hidden apps, names and your own icon images."; textSize = 13f; setTextColor(Color.argb(180, 255, 255, 255)); setPadding(dp(4), 0, dp(4), dp(8)) },
+            LText(this).apply { text = "A backup holds your layout, clock, dock, icon style, hidden apps, names and your own icon images."; textSize = 13f; setTextColor(Color.argb(180, 255, 255, 255)); setPadding(dp(4), 0, dp(4), dp(8)) },
             item("Save backup file") { startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/zip").putExtra(Intent.EXTRA_TITLE, "LiteHome-backup.zip"), 10) },
             item("Restore from backup file") { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 11) }
         )
@@ -2488,7 +2506,7 @@ class MainActivity : Activity() {
                     }
                 } != null
             } catch (_: Exception) { false }
-            runOnUiThread { Toast.makeText(this, if (ok) "Backup saved" else "Couldn't save the backup", Toast.LENGTH_SHORT).show() }
+            runOnUiThread { Toast.makeText(this, if (ok) Tr.t("Backup saved") else Tr.t("Couldn't save the backup"), Toast.LENGTH_SHORT).show() }
         }.start()
     }
 
@@ -2530,8 +2548,8 @@ class MainActivity : Activity() {
                 ed.commit()
             }
             runOnUiThread {
-                if (ok) { Toast.makeText(this, "Backup restored", Toast.LENGTH_SHORT).show(); recreate() }
-                else Toast.makeText(this, "That isn't a Lite Home backup", Toast.LENGTH_SHORT).show()
+                if (ok) { Toast.makeText(this, Tr.t("Backup restored"), Toast.LENGTH_SHORT).show(); recreate() }
+                else Toast.makeText(this, Tr.t("That isn't a Lite Home backup"), Toast.LENGTH_SHORT).show()
             }
         }.start()
     }
@@ -2610,7 +2628,7 @@ class MainActivity : Activity() {
     private fun onMusicCard() {
         if (!listenerEnabled() && prefs.getString("lastPkg", null) == null) {
             startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-            Toast.makeText(this, "If it says the setting is unavailable: Settings > Apps > Lite Home > \u22EE > Allow restricted settings", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, Tr.t("If it says the setting is unavailable: Settings > Apps > Lite Home > \u22EE > Allow restricted settings"), Toast.LENGTH_LONG).show()
             return
         }
         (ctrl?.packageName ?: prefs.getString("lastPkg", null))?.let { launch(it) }
