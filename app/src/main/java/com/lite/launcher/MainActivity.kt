@@ -107,6 +107,7 @@ class MainActivity : Activity() {
     private lateinit var dragBlock: LinearLayout
     private var blockTop = 0
     private var spacerView: View? = null // the empty space above the drawer list
+    private var bottomSpacerView: View? = null // room added below the list for the last letters
     private var savedScroll = 0
     private var contentMode = 0 // 0 app list, 1 favorites, 2 Lite Home menu
     private var listBuilt = false
@@ -1652,13 +1653,7 @@ class MainActivity : Activity() {
         val aMid = strip.rowCenter(ai)
         val level = if (aMid > 0f) (aMid - dp(22)).toInt() else (h * 0.30f).toInt() - drawerLift()
         blockTop = minOf(level, h - navB - dp(24) - blockH).coerceAtLeast(topB + dp(16))
-        // the list cannot scroll past its end, so a header near the end ends up lower: the block goes there too
-        heads[key]?.let { hd ->
-            if (drawerCol.height > 0 && hd.height > 0) {
-                val lowest = drawerScroll.height - drawerScroll.paddingBottom - (drawerCol.height - hd.top)
-                blockTop = maxOf(blockTop, lowest)
-            }
-        }
+        // (a header near the end of the list cannot scroll up to this level by itself: alignAndShow adds room below the list for it)
         (dragBlock.layoutParams as FrameLayout.LayoutParams).topMargin = blockTop
         dragBlock.requestLayout()
     }
@@ -1671,6 +1666,16 @@ class MainActivity : Activity() {
         if (h != null && sp != null && sp.parent === drawerCol && h.height > 0) {
             val want = maxOf(baseSpacer(), blockTop - drawerScroll.paddingTop - (h.top - sp.height))
             if (want != sp.height) { sp.layoutParams.height = want; sp.requestLayout() }
+        }
+        // and the same below the list: the last letters (X, Y, Z) can only scroll up to the block's level if there is room under them
+        if (h != null && h.height > 0 && drawerCol.height > 0) {
+            val bsp = bottomSpacerView?.takeIf { it.parent === drawerCol }
+            val below = drawerCol.height - h.top - (bsp?.height ?: 0)
+            val need = maxOf(0, drawerScroll.height - drawerScroll.paddingBottom - blockTop - below)
+            if (need > 0 && bsp == null) {
+                val v = View(this).apply { layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, need) }
+                bottomSpacerView = v; drawerCol.addView(v)
+            } else if (bsp != null && bsp.height != need) { bsp.layoutParams.height = need; bsp.requestLayout() }
         }
         drawerList.animate().cancel()
         drawerList.visibility = View.VISIBLE
