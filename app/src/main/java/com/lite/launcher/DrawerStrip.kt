@@ -86,6 +86,9 @@ class DrawerStrip(ctx: Context) : View(ctx) {
         invalidate()
     }
 
+    /** The vertical middle of the letter at index i, in this view's coordinates; -1 until the strip has been placed. */
+    fun rowCenter(i: Int): Float = if (itemH <= 0f) -1f else top + (i + 0.5f) * itemH
+
     private fun updateExclusion() {
         val n = labels.size
         if (width > 0 && n > 0 && itemH > 0f) {

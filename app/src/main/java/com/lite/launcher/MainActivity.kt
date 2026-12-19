@@ -106,6 +106,7 @@ class MainActivity : Activity() {
     private lateinit var searchDim: View
     private lateinit var dragBlock: LinearLayout
     private var blockTop = 0
+    private var spacerView: View? = null // the empty space above the drawer list
     private var savedScroll = 0
     private var contentMode = 0 // 0 app list, 1 favorites, 2 Lite Home menu
     private var listBuilt = false
@@ -1623,7 +1624,9 @@ class MainActivity : Activity() {
     /** The drawer list (and its letter preview block) start this much higher than the old 20% / 30% spots: about two app rows (2 x 56 dp). */
     private fun drawerLift() = dp(112)
 
-    private fun topSpacer() = View(this).apply { layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, ((resources.displayMetrics.heightPixels * 0.2f).toInt() - drawerLift()).coerceAtLeast(0)) }
+    private fun baseSpacer() = ((resources.displayMetrics.heightPixels * 0.2f).toInt() - drawerLift()).coerceAtLeast(0)
+
+    private fun topSpacer() = View(this).apply { layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, baseSpacer()) }.also { spacerView = it }
 
     private fun showMenu() {
         contentMode = 2; listBuilt = false
@@ -1644,7 +1647,11 @@ class MainActivity : Activity() {
         }
         val h = resources.displayMetrics.heightPixels
         val blockH = dp(44) + rows * dp(56)
-        blockTop = minOf((h * 0.30f).toInt() - drawerLift(), h - navB - dp(24) - blockH).coerceAtLeast(topB + dp(16))
+        // the header of the block sits level with the letter A of the strip: where the thumb is, and it follows "Letters up / down"
+        val ai = keys.indexOf("A").let { if (it >= 0) it else keys.indexOfFirst { k -> k != "°" } }.coerceAtLeast(0)
+        val aMid = strip.rowCenter(ai)
+        val level = if (aMid > 0f) (aMid - dp(22)).toInt() else (h * 0.30f).toInt() - drawerLift()
+        blockTop = minOf(level, h - navB - dp(24) - blockH).coerceAtLeast(topB + dp(16))
         // the list cannot scroll past its end, so a header near the end ends up lower: the block goes there too
         heads[key]?.let { hd ->
             if (drawerCol.height > 0 && hd.height > 0) {
@@ -1659,6 +1666,12 @@ class MainActivity : Activity() {
     /** Moves the list so the chosen header sits exactly where the small block's header was, then fades the list in under the block. */
     private fun alignAndShow(key: String) {
         val h = heads[key]
+        // the list cannot scroll above its start: if the block now sits lower than that header can reach, the space above the list grows to make room
+        val sp = spacerView
+        if (h != null && sp != null && sp.parent === drawerCol && h.height > 0) {
+            val want = maxOf(baseSpacer(), blockTop - drawerScroll.paddingTop - (h.top - sp.height))
+            if (want != sp.height) { sp.layoutParams.height = want; sp.requestLayout() }
+        }
         drawerList.animate().cancel()
         drawerList.visibility = View.VISIBLE
         val place = { if (h != null) drawerScroll.scrollTo(0, (drawerScroll.paddingTop + h.top - blockTop).coerceAtLeast(0)) }
